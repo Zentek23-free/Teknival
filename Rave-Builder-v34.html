@@ -97,6 +97,9 @@ canvas{display:block;width:100%;height:100%}
 #bEnter{width:66px;height:66px;right:calc(env(safe-area-inset-right,0px) + 124px);bottom:calc(env(safe-area-inset-bottom,0px) + 110px);background:rgba(255,211,107,.55)}
 body.driving #bJump,body.driving #bRun,body.driving #bCrouch{display:none}
 body.driving #bEnter{width:86px;height:86px;right:calc(env(safe-area-inset-right,0px) + 24px);bottom:calc(env(safe-area-inset-bottom,0px) + 24px)}
+body.driving.helicopter #bJump,body.driving.helicopter #bRun{display:flex}
+body.driving.helicopter #bJump{font-size:10px}
+body.driving.helicopter #bRun{font-size:10px}
 #bDig{width:66px;height:66px;right:calc(env(safe-area-inset-right,0px) + 204px);bottom:calc(env(safe-area-inset-bottom,0px) + 30px);background:rgba(160,110,60,.55)}
 #bPile{width:66px;height:66px;right:calc(env(safe-area-inset-right,0px) + 204px);bottom:calc(env(safe-area-inset-bottom,0px) + 110px);background:rgba(160,110,60,.55)}
 #bCarry,#bPlace,#bThrow{width:62px;height:62px;right:calc(env(safe-area-inset-right,0px) + 284px);z-index:11;font-size:10px}
@@ -2602,6 +2605,7 @@ const VEH = {
   caravan: {name:'Caravane', cam:8.5, camH:2.5, max:0, acc:0, drag:5, turn:0, len:4.6, wid:2.3, height:2.7},
   semi:    {name:'Poids lourd aménagé', cam:13.5, camH:3.8, max:12, acc:3.5, drag:3, turn:.8, len:10, wid:2.6, height:4, eye:3.3},
   bus:     {name:'Bus aménagé', cam:12.5, camH:3.4, max:13, acc:4, drag:3, turn:.85, len:9, wid:2.5, height:3.4, eye:2.7},
+  helicopter: {name:'Hélicoptère', rider:false, seatY:1.4, cam:15, camH:6, max:24, acc:8, drag:1.8, turn:1.05, len:8.5, wid:5.2, height:4.8},
   boat:    {name:'Zodiac', rider:true, seatY:.35, cam:7.5, camH:2.1, max:18, acc:9, drag:3, turn:1.4, len:4.4, wid:2.2, height:.9},
   bike:    {name:'Pocket bike cross', rider:true, seatY:.3, cam:5.2, camH:1.5, max:22, acc:15, drag:6, turn:2.6, len:1.3, wid:.55, height:.9},
   car:   {name:'Voiture', rider:false, seatY:0, cam:7.5, camH:2.0, max:30, acc:12, drag:5, turn:1.7, len:4.2, wid:1.8, height:1.5},
@@ -2630,7 +2634,33 @@ function makeVehicle(type, x, z, h) {
   v.paint = PAINT[type];
   const vitres = (y, w, zs) => { for (const sx of [-w/2 - .03, w/2 + .03]) for (const z of zs) vbox(g, .05, .7, .9, 0x2d3b4a, sx, y, z); };
   const roues = (r, w, sx, zs) => { for (const x of [-sx, sx]) for (const z of zs) vwheel(v, g, r, w, x, z); };
-  if (type === 'fourgon') {
+  if (type === 'helicopter') {
+    vbox(g, 3.2, 2.1, 5.6, 0xd9e0e6, 0, 2.25, 0);
+    vbox(g, 1.8, 1.2, 2.2, 0x263746, 0, 2.75, 2.25);
+    vbox(g, 1.5, .22, 5.8, 0x263746, 0, 3.25, -.3);
+    vbox(g, .55, .55, 7.2, 0x59636d, 0, 2.15, -4.9);
+    vbox(g, .22, 1.2, .22, 0x59636d, 0, 3.05, -8);
+    vbox(g, 2.8, .12, .12, 0xd9e0e6, 0, 3.05, -8);
+    vbox(g, 2.0, .12, .12, 0xd9e0e6, 0, 3.05, -8).rotation.z = Math.PI / 2;
+    vbox(g, .18, .18, 3.5, 0x20252b, -1.45, .65, -.1);
+    vbox(g, .18, .18, 3.5, 0x20252b, 1.45, .65, -.1);
+    vbox(g, 3.4, .12, .12, 0x20252b, 0, .55, 1);
+    vbox(g, 3.4, .12, .12, 0x20252b, 0, .55, -1.2);
+    v.mainRotor = new THREE.Group();
+    v.mainRotor.position.set(0, 3.85, -.15);
+    for (const a of [0, Math.PI/2]) {
+      const blade = vbox(v.mainRotor, 9.5, .08, .38, 0x20252b, 0, 0, 0);
+      blade.rotation.y = a;
+    }
+    g.add(v.mainRotor);
+    v.tailRotor = new THREE.Group();
+    v.tailRotor.position.set(0, 3.05, -8);
+    for (const a of [0, Math.PI/2]) {
+      const blade = vbox(v.tailRotor, .12, 1.35, .12, 0x20252b, 0, 0, 0);
+      blade.rotation.z = a;
+    }
+    g.add(v.tailRotor);
+  } else if (type === 'fourgon') {
     vbox(g, 2.1, 1.9, 3.9, 0xf7f7f4, 0, 1.6, -.65); vbox(g, 2.1, 1.1, 1.4, 0xf7f7f4, 0, 1.2, 1.95);
     vbox(g, 1.9, .75, .9, 0x2d3b4a, 0, 2.1, 1.6); vbox(g, 2.14, .25, 5.3, 0x30343a, 0, .7, 0);
     vbox(g, .04, 1.5, .05, 0x30343a, 1.07, 1.6, -.1); roues(.42, .3, 1.02, [1.8, -1.7]);
@@ -2695,6 +2725,7 @@ function makeVehicle(type, x, z, h) {
   scene.add(g); vehicles.push(v); return v;
 }
 makeVehicle('bike', 9, -3, .6); makeVehicle('car', -10, -5, -.5); makeVehicle('truck', -3, 14, Math.PI);
+makeVehicle('helicopter', 34, -10, 0);
 makeVehicle('boat', 22, 195, 0);
 makeVehicle('fourgon', 10, -13, 0); makeVehicle('pickup', -3, -15, 0);
 makeVehicle('camping', 17, 9, Math.PI); makeVehicle('semi', -19, 8, Math.PI);
@@ -3010,6 +3041,41 @@ function sampleVehicleGround(v) {
 }
 
 function driveStep(v, dt, mx, my, brake) {
+  if (v.type === 'helicopter') {
+    const k = VEH[v.type];
+    if (v.y === undefined) v.y = groundY(v.pos.x, v.pos.z) + 5;
+    if (v.vertical === undefined) v.vertical = 0;
+    const descend = act.run || keys['shift'];
+    const collective = brake ? 1 : (descend ? -1 : 0);
+    v.vertical += (collective * 6 - v.vertical) * Math.min(1, 3.2 * dt);
+    v.vertical -= v.vertical * .12 * dt;
+
+    v.steer += (mx - v.steer) * Math.min(1, 5 * dt);
+    v.h -= v.steer * k.turn * dt;
+    v.md = v.h;
+
+    const thrust = -my;
+    if (thrust > .08) v.speed += k.acc * thrust * dt;
+    else if (thrust < -.08) v.speed -= k.acc * .65 * -thrust * dt;
+    else v.speed -= Math.sign(v.speed) * Math.min(Math.abs(v.speed), k.drag * dt);
+    v.speed = Math.max(-k.max * .25, Math.min(k.max, v.speed));
+
+    v.pos.x += Math.sin(v.md) * v.speed * dt;
+    v.pos.z += Math.cos(v.md) * v.speed * dt;
+    v.y += v.vertical * dt;
+
+    const floor = groundY(v.pos.x, v.pos.z) + 1.25;
+    if (v.y < floor) {
+      v.y = floor;
+      v.vertical = Math.max(0, v.vertical);
+    }
+    v.y = Math.min(160, v.y);
+    clampWorldBounds(v.pos, 5);
+    v.pitch = thrust * .18;
+    v.roll = -mx * .24;
+    v.rotorPower = 1;
+    return;
+  }
   const k = VEH[v.type], thr = -my;
   if (thr > .1) v.speed += (v.speed < 0 ? k.acc * 2 : k.acc) * thr * dt;
   else if (thr < -.1) v.speed -= (v.speed > 0 ? k.acc * 2.2 : k.acc * .6) * -thr * dt;
@@ -3056,7 +3122,7 @@ function driveFx(dt) {
   if (!v) return;
   $('spdV').textContent = Math.round(sp * 3.6);
   $('spdB').style.width = r * 100 + '%';
-  if (v.type !== 'boat' && sp > 6 && (dustCd -= dt) <= 0) {
+  if (!['boat','helicopter'].includes(v.type) && sp > 6 && (dustCd -= dt) <= 0) {
     dustCd = .09;
     const b = v.hz * Math.sign(v.speed);
     spawnPuff(v.pos.x - Math.sin(v.h) * b, v.y + .25, v.pos.z - Math.cos(v.h) * b, 0xc9a875, .7 + r);
@@ -3086,9 +3152,13 @@ function toggleVehicle() {
   if (invOpen || !gameStarted || plugged) return;
   if (driving) {
     const v = driving, c = Math.cos(v.h), s = Math.sin(v.h), off = v.hx + .9;
-    player.position.set(v.pos.x - c * off, groundY(v.pos.x - c * off, v.pos.z + s * off), v.pos.z + s * off);
+    const exitX = v.pos.x - c * off, exitZ = v.pos.z + s * off;
+    player.position.set(exitX, v.type === 'helicopter' ? Math.max(groundY(exitX, exitZ), v.y - 3) : groundY(exitX, exitZ), exitZ);
     driving = null;
     document.body.classList.remove('driving');
+    document.body.classList.remove('helicopter');
+    $('bJump').textContent = 'SAUT';
+    $('bRun').textContent = 'COURIR';
     player.visible = true;
     playerRig.nameSprite.visible = true;
     player.scale.set(1, crouchK, 1);
@@ -3100,6 +3170,14 @@ function toggleVehicle() {
     initSound();
     v.md = v.h; v.steer = 0;
     document.body.classList.add('driving');
+    document.body.classList.toggle('helicopter', v.type === 'helicopter');
+    if (v.type === 'helicopter') {
+      $('bJump').textContent = 'MONTER';
+      $('bRun').textContent = 'DESC.';
+    } else {
+      $('bJump').textContent = 'SAUT';
+      $('bRun').textContent = 'COURIR';
+    }
     // Aligne immédiatement la caméra derrière le véhicule dans son sens de marche
     yaw = v.h + Math.PI;
     pitch = 0.28;
@@ -3121,7 +3199,9 @@ function toggleVehicle() {
       player.visible = false;
       playerRig.nameSprite.visible = false;
     }
-    toast(k.name + ' : stick = direction, ▲ accélérer');
+    toast(v.type === 'helicopter'
+      ? 'Hélicoptère : stick = inclinaison, MONTER/DESC. = altitude'
+      : k.name + ' : stick = direction, ▲ accélérer');
   }
 }
 bindBtn('bEnter', toggleVehicle);
@@ -3146,7 +3226,20 @@ function updateVehicles(dt, mx, my, brake) {
     const t = v.type === 'caravan' && vehicles.find(o => o.tow === v);
     if (t) { const q = hitchPoint(t); v.h = Math.atan2(q.x - v.pos.x, q.z - v.pos.z); v.pos.x = q.x - Math.sin(v.h) * 3; v.pos.z = q.z - Math.cos(v.h) * 3; }
 
-    if (v.type === 'boat') {
+    if (v.type === 'helicopter') {
+      if (v.y === undefined) v.y = groundY(v.pos.x, v.pos.z) + 5;
+      v.g.position.set(v.pos.x, v.y, v.pos.z);
+      v.g.rotation.order = 'YXZ';
+      const curPitch = v.g.rotation.x || 0;
+      const curRoll = v.g.rotation.z || 0;
+      v.g.rotation.set(
+        curPitch + ((v.pitch || 0) - curPitch) * Math.min(1, 5 * dt),
+        v.h,
+        curRoll + ((v.roll || 0) - curRoll) * Math.min(1, 5 * dt)
+      );
+      if (v.mainRotor) v.mainRotor.rotation.y += dt * (28 + Math.abs(v.speed) * .15);
+      if (v.tailRotor) v.tailRotor.rotation.x += dt * 38;
+    } else if (v.type === 'boat') {
       v.y = WL - .15 + Math.sin(wT * 2) * .04;
       v.g.position.set(v.pos.x, v.y, v.pos.z);
       v.g.rotation.order = 'YXZ';
@@ -3171,8 +3264,10 @@ function updateVehicles(dt, mx, my, brake) {
     const soup = ['semi', 'bus', 'camping', 'fourgon', 'truck'].includes(v.type) ? 1.6 : 1;
     const roll = (v === driving ? v.steer : 0) * Math.min(1, Math.abs(v.speed) / 12) * (['bike', 'velo'].includes(v.type) ? .28 : -.045 * soup);
     const tang = v.type === 'boat' ? 0 : Math.max(-.06, Math.min(.06, -acc * .004 * soup));
-    v.body.rotation.z += (roll - v.body.rotation.z) * Math.min(1, 6 * dt);
-    v.body.rotation.x += (tang - v.body.rotation.x) * Math.min(1, 6 * dt);
+    if (v.type !== 'helicopter') {
+      v.body.rotation.z += (roll - v.body.rotation.z) * Math.min(1, 6 * dt);
+      v.body.rotation.x += (tang - v.body.rotation.x) * Math.min(1, 6 * dt);
+    }
     for (const w of v.wheels) w.rotation.x += v.speed * dt / v.wr;
   }
   if (driving) {
