@@ -4851,7 +4851,7 @@ function rbNatureWhen(name, fn) {
       for (const id of RB_NATURE_MODELS) {
         const model = gltf.scene.getObjectByName('nature_' + id);
         if (!model) throw new Error('Modèle nature absent : ' + id);
-        RB_NATURE[id] = rbPrepare(id, {scene: model, anims: []});
+        RB_NATURE[id] = rbPrepare(id, {scene: model, animations: []});
       }
       for (const [id, callbacks] of Object.entries(RB_NATURE_WAIT)) {
         for (const callback of callbacks) callback(RB_NATURE[id]);
