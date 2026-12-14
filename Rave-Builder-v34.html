@@ -890,17 +890,6 @@ function boulder(x, z, s, c) {
   addDecor(g, x, z, {x, z, r: s * 0.85, h: s * 1.15});
 }
 
-const grassGeo = (() => { const p1 = new THREE.PlaneGeometry(.7, .55), p2 = p1.clone(); p2.rotateY(Math.PI/2); const g = new THREE.Group(); g.add(new THREE.Mesh(p1), new THREE.Mesh(p2)); return g; })();
-function grassTuft(x, z) {
-  const g = new THREE.Group();
-  for (let k = 0; k < 2; k++) {
-    const plane = grassGeo.children[k].clone();
-    plane.material = new THREE.MeshLambertMaterial({color: k ? 0x4c9a3d : 0x3f8a33, side: THREE.DoubleSide});
-    plane.position.y = .26; g.add(plane);
-  }
-  g.rotation.y = rnd() * 6; addDecor(g, x, z, null);
-}
-
 const turbines = [];
 function windTurbine(x, z) {
   const g = new THREE.Group();
@@ -980,76 +969,6 @@ for (let i = 0; i < 1400; i++) {
   else { if (rnd() < .6) pine(x, z); else boulder(x, z, .6 + rnd()*.9); }
 }
 
-for (let i = 0; i < 700; i++) {
-  const a0 = rnd() * Math.PI * 2, r0 = Math.sqrt(rnd()) * (LIMIT - 2);
-  const x = Math.cos(a0) * r0, z = Math.sin(a0) * r0;
-  if (Math.hypot(x, z) < 16 || inHangarZone(x, z) || inAbHangarZone(x, z) || groundY(x, z) < 0 || Math.hypot(x - CX, z - CZ) < 32) continue;
-  const bio = biomeAt(x, z);
-  if ((bio.id === 'prairie' && rnd() < .75) || (bio.id === 'field' && rnd() < .5) || (bio.id === 'forest' && rnd() < .65) || (bio.id === 'river' && rnd() < .6)) grassTuft(x, z);
-}
-
-// Herbe low-poly instanciée, avec une densité pilotée par la qualité graphique.
-const lowPolyGrassCounts = {low: 6500, medium: 16000, high: 36000};
-function createLowPolyGrass(count) {
-  const bladeGeometry = new THREE.BufferGeometry();
-  const vertices = [];
-  for (const angle of [0, Math.PI/3, Math.PI*2/3]) {
-    const c = Math.cos(angle), s = Math.sin(angle), w = .13, lean = .1, h = .95;
-    vertices.push(-w*c,0,-w*s, w*c,0,w*s, lean*c,h,lean*s);
-  }
-  bladeGeometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-  bladeGeometry.setIndex([0,1,2, 3,4,5, 6,7,8]);
-  bladeGeometry.computeVertexNormals();
-
-  const mesh = new THREE.InstancedMesh(
-    bladeGeometry,
-    new THREE.MeshLambertMaterial({color: 0x83c94d, side: THREE.DoubleSide}),
-    count
-  );
-  mesh.receiveShadow = false;
-  mesh.castShadow = false;
-  mesh.frustumCulled = true;
-
-  const dummy = new THREE.Object3D();
-  const instanceColor = new THREE.Color();
-  let placed = 0;
-  for (let attempt = 0; attempt < count * 18 && placed < count; attempt++) {
-    const angle = rnd() * Math.PI * 2;
-    const radius = rnd() < .45
-      ? Math.sqrt(3*3 + rnd() * (72*72 - 3*3))
-      : Math.sqrt(rnd()) * (LIMIT - 4);
-    const x = Math.cos(angle) * radius;
-    const z = Math.sin(angle) * radius;
-    const y = groundY(x, z);
-    if (y < -.05 || y > 8 || inHangarZone(x, z) || inAbHangarZone(x, z)) continue;
-    if (pathDist(x, z) < 2.8 || cityRoadDist(x, z) < 2.4 || lineDist(x, z, ROAD) < 3.5 || truckRouteDist(x, z) < 3.5) continue;
-    const bio = biomeAt(x, z);
-    if (!['prairie','field','forest','river','jungle','wind'].includes(bio.id)) continue;
-
-    const height = .75 + rnd() * .55;
-    dummy.position.set(x, y + .015, z);
-    dummy.rotation.set((rnd()-.5)*.08, rnd()*Math.PI*2, (rnd()-.5)*.12);
-    dummy.scale.set(.8+rnd()*.8, height/.95, .8+rnd()*.8);
-    dummy.updateMatrix();
-    const index = placed++;
-    mesh.setMatrixAt(index, dummy.matrix);
-    const shade = .8 + rnd() * .4;
-    mesh.setColorAt(index, instanceColor.setRGB(.51*shade, .78*shade, .3*shade));
-  }
-  mesh.count = placed;
-  mesh.userData.grassInstances = placed;
-  mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
-  mesh.instanceMatrix.needsUpdate = true;
-  scene.add(mesh);
-  return mesh;
-}
-const lowPolyGrassMesh = createLowPolyGrass(lowPolyGrassCounts.high);
-function applyLowPolyGrassQuality(quality) {
-  const count = lowPolyGrassCounts[quality] || lowPolyGrassCounts.medium;
-  lowPolyGrassMesh.count = Math.min(count, lowPolyGrassMesh.userData.grassInstances);
-  lowPolyGrassMesh.boundingSphere = null;
-}
-applyLowPolyGrassQuality('medium');
 for (let i = 1; i < RIVER.length - 1; i++) for (const o of [-9, 9]) boulder(RIVER[i][0] + o, RIVER[i][1], .6 + rnd()*.7, 0x8b949c);
 
 // ---------- Rues alignées parisiennes (Ville française) ----------
@@ -4440,7 +4359,7 @@ function extUpdate(dt){
 }
 let extTimeOfDay=Number(savedGame?.timeOfDay)||.35;
 function extApplySettings(){
-  const q=lowPolyGrassCounts[extAudioSettings.quality]?extAudioSettings.quality:'medium';
+  const q=['low','medium','high'].includes(extAudioSettings.quality)?extAudioSettings.quality:'medium';
   extAudioSettings.quality=q;
   // Léger / Moyen / Puissant
   const pr=q==='low'?1:(q==='medium'?1.5:2);
@@ -4468,7 +4387,6 @@ function extApplySettings(){
   if(typeof cloudGroup!=='undefined'&&cloudGroup){
     cloudGroup.children.forEach((c,i)=>{c.visible=q==='high'?true:(q==='medium'?i%2===0:i%3===0);});
   }
-  applyLowPolyGrassQuality(q);
   extSyncQualityButtons();
   try{
     if(extAmbientGain&&extAudioCtx)extAmbientGain.gain.setTargetAtTime(extAudioSettings.ambient*extAudioSettings.master,extAudioCtx.currentTime,.1);
@@ -4486,10 +4404,10 @@ $x('setShadows').checked=extAudioSettings.shadows;$x('setShadows').onchange=e=>{
 // Qualité : boutons Léger / Moyen / Puissant (fiable sur mobile)
 function extSyncQualityButtons(){
   const row=$x('setQualityRow'); if(!row)return;
-  const quality=lowPolyGrassCounts[extAudioSettings.quality]?extAudioSettings.quality:'medium';
+  const quality=['low','medium','high'].includes(extAudioSettings.quality)?extAudioSettings.quality:'medium';
   row.querySelectorAll('button').forEach(b=>{const selected=b.dataset.q===quality;b.classList.toggle('on',selected);b.setAttribute('aria-pressed',String(selected));});
   const status=$x('qualityStatus');
-  if(status)status.textContent=`${quality==='low'?'Léger':quality==='high'?'Puissant':'Moyen'} · ${lowPolyGrassCounts[quality].toLocaleString('fr-FR')} touffes`;
+  if(status)status.textContent=quality==='low'?'Léger':quality==='high'?'Puissant':'Moyen';
 }
 {
   const row=$x('setQualityRow');
