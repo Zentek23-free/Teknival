@@ -3239,7 +3239,15 @@ function updateVehicles(dt, mx, my, brake) {
     if (t) { const q = hitchPoint(t); v.h = Math.atan2(q.x - v.pos.x, q.z - v.pos.z); v.pos.x = q.x - Math.sin(v.h) * 3; v.pos.z = q.z - Math.cos(v.h) * 3; }
 
     if (v.type === 'helicopter') {
-      if (v.y === undefined) v.y = groundY(v.pos.x, v.pos.z) + 1.25;
+      const floor = groundY(v.pos.x, v.pos.z) + 1.25;
+      if (v.y === undefined) v.y = floor;
+      if (v !== driving) {
+        v.vertical = Math.max(-1.25, Math.min(0, v.vertical || 0) - 1.2 * dt);
+        v.y = Math.max(floor, v.y + v.vertical * dt);
+        if (v.y <= floor) v.vertical = 0;
+        v.pitch = (v.pitch || 0) * Math.max(0, 1 - 2 * dt);
+        v.roll = (v.roll || 0) * Math.max(0, 1 - 2 * dt);
+      }
       v.g.position.set(v.pos.x, v.y, v.pos.z);
       v.g.rotation.order = 'YXZ';
       const curPitch = v.g.rotation.x || 0;
