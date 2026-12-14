@@ -1523,6 +1523,18 @@ let mapUpdate = () => {};
     const ox = entier ? X0 : p.x - 70, oz = entier ? Z0 : p.z - 70;
     x.fillStyle = '#3f8fc4'; x.fillRect(0, 0, cv.width, cv.height);
     x.drawImage(base, (X0 - ox)*k, (Z0 - oz)*k, W*k, H*k);
+    const heli = vehicles.find(v => v.type === 'helicopter');
+    if (heli) {
+      const hx = (heli.pos.x - ox) * k, hz = (heli.pos.z - oz) * k;
+      point(x, hx, hz, entier ? 7 : 5, '#35f2ff');
+      x.strokeStyle = '#082a38'; x.lineWidth = entier ? 2 : 1;
+      x.beginPath(); x.arc(hx, hz, entier ? 10 : 7, 0, Math.PI * 2); x.stroke();
+      if (entier) {
+        x.font = 'bold 15px sans-serif'; x.textAlign = 'center'; x.lineWidth = 3;
+        x.strokeStyle = '#000'; x.fillStyle = '#35f2ff';
+        x.strokeText('Hélicoptère', hx, hz - 13); x.fillText('Hélicoptère', hx, hz - 13);
+      }
+    }
     for (const o of netPlayers()) point(x, (o.x - ox)*k, (o.z - oz)*k, 5, '#39ff88');
     x.save(); x.translate((p.x - ox)*k, (p.z - oz)*k); x.rotate(-pl.rotation.y);
     x.fillStyle = '#ff2d95'; x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, 11); x.lineTo(7, -7); x.lineTo(-7, -7); x.closePath(); x.fill(); x.stroke(); x.restore();
@@ -3043,7 +3055,7 @@ function sampleVehicleGround(v) {
 function driveStep(v, dt, mx, my, brake) {
   if (v.type === 'helicopter') {
     const k = VEH[v.type];
-    if (v.y === undefined) v.y = groundY(v.pos.x, v.pos.z) + 5;
+    if (v.y === undefined) v.y = groundY(v.pos.x, v.pos.z) + 1.25;
     if (v.vertical === undefined) v.vertical = 0;
     const descend = act.run || keys['shift'];
     const collective = brake ? 1 : (descend ? -1 : 0);
@@ -3227,7 +3239,7 @@ function updateVehicles(dt, mx, my, brake) {
     if (t) { const q = hitchPoint(t); v.h = Math.atan2(q.x - v.pos.x, q.z - v.pos.z); v.pos.x = q.x - Math.sin(v.h) * 3; v.pos.z = q.z - Math.cos(v.h) * 3; }
 
     if (v.type === 'helicopter') {
-      if (v.y === undefined) v.y = groundY(v.pos.x, v.pos.z) + 5;
+      if (v.y === undefined) v.y = groundY(v.pos.x, v.pos.z) + 1.25;
       v.g.position.set(v.pos.x, v.y, v.pos.z);
       v.g.rotation.order = 'YXZ';
       const curPitch = v.g.rotation.x || 0;
