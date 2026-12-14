@@ -988,22 +988,22 @@ for (let i = 0; i < 700; i++) {
   if ((bio.id === 'prairie' && rnd() < .75) || (bio.id === 'field' && rnd() < .5) || (bio.id === 'forest' && rnd() < .65) || (bio.id === 'river' && rnd() < .6)) grassTuft(x, z);
 }
 
-// Herbe low-poly dense : un seul maillage instancié par niveau de qualité.
-const lowPolyGrassCounts = {low: 900, medium: 1800, high: 3200};
-const lowPolyGrassMeshes = {};
+// Herbe low-poly instanciée, avec une densité pilotée par la qualité graphique.
+const lowPolyGrassCounts = {low: 6500, medium: 16000, high: 36000};
 function createLowPolyGrass(count) {
   const bladeGeometry = new THREE.BufferGeometry();
-  const vertices = new Float32Array([
-    -.055, 0, 0,  .055, 0, 0,  .008, .48, 0,
-     0, 0, -.055,  0, 0, .055,  0, .48, .008
-  ]);
+  const vertices = [];
+  for (const angle of [0, Math.PI/3, Math.PI*2/3]) {
+    const c = Math.cos(angle), s = Math.sin(angle), w = .13, lean = .1, h = .95;
+    vertices.push(-w*c,0,-w*s, w*c,0,w*s, lean*c,h,lean*s);
+  }
   bladeGeometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
-  bladeGeometry.setIndex([0,1,2, 3,4,5]);
+  bladeGeometry.setIndex([0,1,2, 3,4,5, 6,7,8]);
   bladeGeometry.computeVertexNormals();
 
   const mesh = new THREE.InstancedMesh(
     bladeGeometry,
-    new THREE.MeshLambertMaterial({color: 0x5f9f43, side: THREE.DoubleSide}),
+    new THREE.MeshLambertMaterial({color: 0x83c94d, side: THREE.DoubleSide}),
     count
   );
   mesh.receiveShadow = false;
@@ -1011,38 +1011,43 @@ function createLowPolyGrass(count) {
   mesh.frustumCulled = true;
 
   const dummy = new THREE.Object3D();
+  const instanceColor = new THREE.Color();
   let placed = 0;
-  for (let attempt = 0; attempt < count * 12 && placed < count; attempt++) {
+  for (let attempt = 0; attempt < count * 18 && placed < count; attempt++) {
     const angle = rnd() * Math.PI * 2;
-    const radius = Math.sqrt(rnd()) * (LIMIT - 4);
+    const radius = rnd() < .45
+      ? Math.sqrt(3*3 + rnd() * (72*72 - 3*3))
+      : Math.sqrt(rnd()) * (LIMIT - 4);
     const x = Math.cos(angle) * radius;
     const z = Math.sin(angle) * radius;
     const y = groundY(x, z);
-    if (y < .05 || y > 8 || inHangarZone(x, z) || inAbHangarZone(x, z)) continue;
+    if (y < -.05 || y > 8 || inHangarZone(x, z) || inAbHangarZone(x, z)) continue;
     if (pathDist(x, z) < 2.8 || cityRoadDist(x, z) < 2.4 || lineDist(x, z, ROAD) < 3.5 || truckRouteDist(x, z) < 3.5) continue;
     const bio = biomeAt(x, z);
     if (!['prairie','field','forest','river','jungle','wind'].includes(bio.id)) continue;
 
-    const height = .38 + rnd() * .42;
+    const height = .75 + rnd() * .55;
     dummy.position.set(x, y + .015, z);
     dummy.rotation.set((rnd()-.5)*.08, rnd()*Math.PI*2, (rnd()-.5)*.12);
-    dummy.scale.set(.75+rnd()*.7, height/.48, .75+rnd()*.7);
+    dummy.scale.set(.8+rnd()*.8, height/.95, .8+rnd()*.8);
     dummy.updateMatrix();
-    mesh.setMatrixAt(placed++, dummy.matrix);
+    const index = placed++;
+    mesh.setMatrixAt(index, dummy.matrix);
+    const shade = .8 + rnd() * .4;
+    mesh.setColorAt(index, instanceColor.setRGB(.51*shade, .78*shade, .3*shade));
   }
   mesh.count = placed;
+  mesh.userData.grassInstances = placed;
   mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
   mesh.instanceMatrix.needsUpdate = true;
   scene.add(mesh);
   return mesh;
 }
-for (const quality of ['low','medium','high']) {
-  lowPolyGrassMeshes[quality] = createLowPolyGrass(lowPolyGrassCounts[quality]);
-}
+const lowPolyGrassMesh = createLowPolyGrass(lowPolyGrassCounts.high);
 function applyLowPolyGrassQuality(quality) {
-  for (const key of Object.keys(lowPolyGrassMeshes)) {
-    lowPolyGrassMeshes[key].visible = key === quality;
-  }
+  const count = lowPolyGrassCounts[quality] || lowPolyGrassCounts.medium;
+  lowPolyGrassMesh.count = Math.min(count, lowPolyGrassMesh.userData.grassInstances);
+  lowPolyGrassMesh.boundingSphere = null;
 }
 applyLowPolyGrassQuality('medium');
 for (let i = 1; i < RIVER.length - 1; i++) for (const o of [-9, 9]) boulder(RIVER[i][0] + o, RIVER[i][1], .6 + rnd()*.7, 0x8b949c);
@@ -4394,7 +4399,7 @@ const extUI=document.createElement('div');
 extUI.innerHTML=`<div id="vibeHud">🎉 <strong id="vibeValue">0</strong> vibes · ⏱ <span id="setClock">00:00</span> · 🎵 <span id="deckCount">0 deck</span><div id="vibeBar"><i></i></div></div>
 <button id="pauseBtn" aria-label="Pause">Ⅱ</button><div id="loadingWorld">Chargement du monde…</div>
 <div id="pausePanel"><div class="inner"><h2>⏸ Rave Builder</h2><div class="actions"><button class="gold" id="resumeGame">Reprendre</button><button id="openSettings">Paramètres</button><button id="showAchievements">Achievements</button><button id="leaveGame">Déconnexion</button></div><section id="settingsBox" hidden><h3>Réglages</h3>
-<label>Volume master <input id="setMaster" type="range" min="0" max="1" step=".05"></label><label>Musique <input id="setMusic" type="range" min="0" max="1" step=".05"></label><label>Ambiance <input id="setAmbient" type="range" min="0" max="1" step=".05"></label><label>Sensibilité caméra <input id="setCamera" type="range" min=".3" max="2.5" step=".1"></label><label>FOV <input id="setFov" type="range" min="45" max="85" step="1"></label><label>Ombres <input id="setShadows" type="checkbox"></label><label style="flex-wrap:wrap">Qualité graphique <span class="qualRow" id="setQualityRow"><button type="button" data-q="low">Léger</button><button type="button" data-q="medium">Moyen</button><button type="button" data-q="high">Puissant</button></span></label></section><section id="achievementsBox" hidden><h3>🏆 Achievements</h3><div id="achievementList"></div></section></div></div>
+<label>Volume master <input id="setMaster" type="range" min="0" max="1" step=".05"></label><label>Musique <input id="setMusic" type="range" min="0" max="1" step=".05"></label><label>Ambiance <input id="setAmbient" type="range" min="0" max="1" step=".05"></label><label>Sensibilité caméra <input id="setCamera" type="range" min=".3" max="2.5" step=".1"></label><label>FOV <input id="setFov" type="range" min="45" max="85" step="1"></label><label>Ombres <input id="setShadows" type="checkbox"></label><label style="flex-wrap:wrap">Qualité graphique <span class="qualRow" id="setQualityRow"><button type="button" data-q="low">Léger</button><button type="button" data-q="medium">Moyen</button><button type="button" data-q="high">Puissant</button></span><small id="qualityStatus" style="width:100%;text-align:right;color:#cbd5e1"></small></label></section><section id="achievementsBox" hidden><h3>🏆 Achievements</h3><div id="achievementList"></div></section></div></div>
 <div id="onboard"><div class="inner"><h2 id="onboardTitle">Bienvenue !</h2><p id="onboardText"></p><div class="actions"><button id="onboardSkip">Passer</button><button class="gold" id="onboardNext">Suivant →</button></div></div></div>`;
 document.body.appendChild(extUI);
 const $x=id=>document.getElementById(id);
@@ -4435,7 +4440,8 @@ function extUpdate(dt){
 }
 let extTimeOfDay=Number(savedGame?.timeOfDay)||.35;
 function extApplySettings(){
-  const q=extAudioSettings.quality||'medium';
+  const q=lowPolyGrassCounts[extAudioSettings.quality]?extAudioSettings.quality:'medium';
+  extAudioSettings.quality=q;
   // Léger / Moyen / Puissant
   const pr=q==='low'?1:(q==='medium'?1.5:2);
   const shadowSize=q==='low'?512:(q==='medium'?1024:2048);
@@ -4447,6 +4453,7 @@ function extApplySettings(){
   if(q==='low'){renderer.shadowMap.enabled=!!extAudioSettings.shadows;}
   camera.fov=extAudioSettings.fov;camera.updateProjectionMatrix();
   renderer.setPixelRatio(Math.min(devicePixelRatio,pr));
+  renderer.setSize(innerWidth,innerHeight,false);
   if(sun&&sun.shadow){
     sun.shadow.mapSize.setScalar(shadowSize);
     Object.assign(sun.shadow.camera,{left:-shadowSpan,right:shadowSpan,top:shadowSpan,bottom:-shadowSpan,far:q==='low'?70:110});
@@ -4461,7 +4468,8 @@ function extApplySettings(){
   if(typeof cloudGroup!=='undefined'&&cloudGroup){
     cloudGroup.children.forEach((c,i)=>{c.visible=q==='high'?true:(q==='medium'?i%2===0:i%3===0);});
   }
-  if(typeof applyLowPolyGrassQuality==='function') applyLowPolyGrassQuality(q);
+  applyLowPolyGrassQuality(q);
+  extSyncQualityButtons();
   try{
     if(extAmbientGain&&extAudioCtx)extAmbientGain.gain.setTargetAtTime(extAudioSettings.ambient*extAudioSettings.master,extAudioCtx.currentTime,.1);
     if(extMusicOutGain&&extAudioCtx)extMusicOutGain.gain.setTargetAtTime(extAudioSettings.music*extAudioSettings.master,extAudioCtx.currentTime,.1);
@@ -4478,20 +4486,23 @@ $x('setShadows').checked=extAudioSettings.shadows;$x('setShadows').onchange=e=>{
 // Qualité : boutons Léger / Moyen / Puissant (fiable sur mobile)
 function extSyncQualityButtons(){
   const row=$x('setQualityRow'); if(!row)return;
-  row.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.q===(extAudioSettings.quality||'medium'));});
+  const quality=lowPolyGrassCounts[extAudioSettings.quality]?extAudioSettings.quality:'medium';
+  row.querySelectorAll('button').forEach(b=>{const selected=b.dataset.q===quality;b.classList.toggle('on',selected);b.setAttribute('aria-pressed',String(selected));});
+  const status=$x('qualityStatus');
+  if(status)status.textContent=`${quality==='low'?'Léger':quality==='high'?'Puissant':'Moyen'} · ${lowPolyGrassCounts[quality].toLocaleString('fr-FR')} touffes`;
 }
 {
   const row=$x('setQualityRow');
   if(row){
     row.querySelectorAll('button').forEach(b=>{
       b.addEventListener('pointerdown',e=>e.stopPropagation());
-      b.addEventListener('click',e=>{
+      b.onclick=e=>{
         e.preventDefault(); e.stopPropagation();
         extAudioSettings.quality=b.dataset.q;
-        extSyncQualityButtons();
         extApplySettings();
         saveGameState();
-      });
+        extToast('Qualité graphique : '+(b.dataset.q==='low'?'Léger':b.dataset.q==='high'?'Puissant':'Moyen'));
+      };
     });
   }
 }
