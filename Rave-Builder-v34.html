@@ -4882,6 +4882,53 @@ function rbScatterNature(biomeId, id, count, height, spacing, radius, collisionR
     placed++;
   }
 }
+function rbAddLandmark(path, label, biomeId, originX, originZ, width, turn = 0) {
+  let spot = null;
+  for (let radius = 0; radius <= 40 && !spot; radius += 5) {
+    const steps = radius === 0 ? 1 : 16;
+    for (let i = 0; i < steps; i++) {
+      const angle = 2 * Math.PI * (i + (radius % 10 ? .5 : 0)) / steps;
+      const x = originX + Math.cos(angle) * radius, z = originZ + Math.sin(angle) * radius;
+      if (biomeAt(x, z).id !== biomeId || groundY(x, z) < -.3 || Math.hypot(x, z) > LIMIT - width * .55) continue;
+      if (pathDist(x, z) < 9 || lineDist(x, z, ROAD) < 11 || cityRoadDist(x, z) < 11 || truckRouteDist(x, z) < 12) continue;
+      if (inHangarZone(x, z) || inAbHangarZone(x, z) || obstaclesNear(x, z, width * .52 + 2.5)) continue;
+      if (rbNaturePlaced.some(p => Math.hypot(p.x - x, p.z - z) < width * .8)) continue;
+      spot = {x, z};
+      break;
+    }
+  }
+  if (!spot) {
+    console.warn('Emplacement dégagé introuvable pour le modèle : ' + label);
+    return;
+  }
+  const loader = rbLoader || (rbLoader = new THREE.GLTFLoader());
+  loader.load(new URL(path, document.baseURI).href, gltf => {
+    const root = gltf.scene;
+    const bounds = new THREE.Box3().setFromObject(root);
+    const size = bounds.getSize(new THREE.Vector3());
+    const largestSide = Math.max(size.x, size.z);
+    if (!largestSide || !Number.isFinite(largestSide)) {
+      console.error('Dimensions invalides pour le modèle : ' + label);
+      return;
+    }
+    const center = bounds.getCenter(new THREE.Vector3());
+    const scale = width / largestSide;
+    root.position.add(new THREE.Vector3(-center.x, -bounds.min.y, -center.z));
+    const model = new THREE.Group();
+    model.scale.setScalar(scale);
+    model.add(root);
+    model.traverse(o => {
+      if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+    });
+    const group = new THREE.Group();
+    group.position.set(spot.x, groundY(spot.x, spot.z), spot.z);
+    group.rotation.y = turn;
+    group.add(model);
+    scene.add(group);
+    decor.push(group);
+    obstacles.push({x: spot.x, z: spot.z, r: width * .52, h: Math.max(12, size.y * scale)});
+  }, undefined, error => console.error('Chargement du modèle impossible : ' + label, error));
+}
 rbScatterNature('forest','spruce',8,7.5,9,47,.65);
 rbScatterNature('forest','fern',18,1.8,3.2,50);
 rbScatterNature('forest','mushroom',12,.8,2.4,48);
@@ -4902,6 +4949,8 @@ for (let placed = 0, tries = 0; placed < 16 && tries < 300; tries++) {
   rbNatureProp('river_rock', x, z, 1.35);
   placed++;
 }
+rbAddLandmark('assets/rb-camping/scene.gltf', 'campement en forêt', 'forest', -61, -93, 19, .45);
+rbAddLandmark('assets/rb-ufo/scene.gltf', 'scène UFO', 'snow', 202, -25, 24, .3);
 
 // 1) Bâtiments : deux maisons sur trois de la ville prennent un modèle
 const RB_BUILDINGS = ['Big_Building', 'Brown_Building', 'Building_Green', 'Building_Red', 'Building_Red_Corner'];
