@@ -2241,6 +2241,7 @@ function syncBtns() {
   const crouchBtn = document.getElementById('bCrouch');
   if (crouchBtn) crouchBtn.classList.toggle('on', act.crouch);
 }
+const $ = id => document.getElementById(id);
 function bindBtn(id, fn) {
   document.getElementById(id).addEventListener('pointerdown', e => {
     e.stopPropagation(); e.preventDefault(); enterLandscape(); fn();
@@ -2270,7 +2271,6 @@ function enterLandscape() {
 }
 
 // ---------- HUD & Inventaire ----------
-const $ = id => document.getElementById(id);
 const ITEMS = {
   pomme:  {name:'Pomme',      icon:'🍎', color:0xd33a2c, use:'heal',    val:20, desc:'Restaure 20 PV.'},
   champi: {name:'Champignon', icon:'🍄', color:0xe0873a, use:'stamina', val:50, desc:'Restaure 50 d’endurance.'},
