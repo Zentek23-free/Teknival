@@ -241,6 +241,7 @@ body:not(.building) #hotbar{display:none}
     <button class="fbtn gold" id="menuPlay"><span>▶ Jouer</span></button>
   </div>
   <p style="opacity:.6;font-size:12px">ZQSD/WASD bouger · E entrer véhicule · B construction · R tourner</p>
+  <p style="opacity:.55;font-size:10px;max-width:680px">This work is based on <a href="https://sketchfab.com/3d-models/low-poly-nature-pack-1000-game-assets-26f3a37829f74e4a964e35aa4a2d1195" target="_blank" rel="noopener">“Low Poly Nature Pack | 1,000+ Game Assets”</a> by <a href="https://sketchfab.com/Mister-Cheese" target="_blank" rel="noopener">Mister Cheese</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
 </div>
 
 <!-- 2. Écran Pseudo + Personnalisation -->
@@ -4807,7 +4808,7 @@ function rbBounds(root) {
 }
 function rbPrepare(n, gltf) {
   const cache = new Map();
-  const conv = s => { let m = cache.get(s); if (!m) { m = new THREE.MeshPhongMaterial({color: s.color, map: s.map, shininess: 18, specular: 0x222222, skinning: false, transparent: s.transparent, opacity: s.opacity, side: s.side}); m.skinning = !!s.userData.rbSkin; m.name = s.name; cache.set(s, m); } return m; };
+  const conv = s => { let m = cache.get(s); if (!m) { m = new THREE.MeshPhongMaterial({color: s.color, map: s.map, vertexColors: s.vertexColors, shininess: 18, specular: 0x222222, skinning: false, transparent: s.transparent, opacity: s.opacity, side: s.side}); m.skinning = !!s.userData.rbSkin; m.name = s.name; cache.set(s, m); } return m; };
   gltf.scene.traverse(o => {
     if (!o.isMesh) return;
     if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
@@ -4827,6 +4828,79 @@ function rbClone(M, axis, value, turn = 0) {
   const rot = new THREE.Group(); rot.rotation.y = turn; rot.add(shift); out.add(rot);
   out.scale.setScalar(value / M.size[axis]); out.userData.inner = inner;
   return out;
+}
+
+const RB_NATURE_MODELS = ['daisy','lavender','fern','mushroom','river_rock','azalea','juniper','oak','sakura','spruce'];
+const RB_NATURE = {}, RB_NATURE_WAIT = {};
+let rbNatureBusy = false;
+function rbNatureWhen(name, fn) {
+  if (RB_NATURE[name]) return fn(RB_NATURE[name]);
+  (RB_NATURE_WAIT[name] = RB_NATURE_WAIT[name] || []).push(fn);
+  if (rbNatureBusy) return;
+  rbNatureBusy = true;
+  fetch(new URL('assets/nature-biomes.glb', document.baseURI))
+    .then(response => {
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      return response.arrayBuffer();
+    })
+    .then(data => new Promise((resolve, reject) => {
+      const loader = rbLoader || (rbLoader = new THREE.GLTFLoader());
+      loader.parse(data, '', resolve, reject);
+    }))
+    .then(gltf => {
+      for (const id of RB_NATURE_MODELS) {
+        const model = gltf.scene.getObjectByName('nature_' + id);
+        if (!model) throw new Error('Modèle nature absent : ' + id);
+        RB_NATURE[id] = rbPrepare(id, {scene: model, anims: []});
+      }
+      for (const [id, callbacks] of Object.entries(RB_NATURE_WAIT)) {
+        for (const callback of callbacks) callback(RB_NATURE[id]);
+        delete RB_NATURE_WAIT[id];
+      }
+    })
+    .catch(error => console.error('Chargement des décors naturels impossible', error));
+}
+const rbNaturePlaced = [];
+function rbNatureProp(id, x, z, height, collisionRadius = 0) {
+  const group = new THREE.Group();
+  group.rotation.y = rnd() * Math.PI * 2;
+  addDecor(group, x, z, collisionRadius ? {x, z, r: collisionRadius, h: height} : null);
+  rbNatureWhen(id, model => group.add(rbClone(model, 'y', height)));
+  rbNaturePlaced.push({x, z});
+}
+function rbScatterNature(biomeId, id, count, height, spacing, radius, collisionRadius = 0) {
+  const biome = BIOMES.find(b => b.id === biomeId && b.r);
+  if (!biome) return;
+  for (let placed = 0, tries = 0; placed < count && tries < count * 100; tries++) {
+    const angle = rnd() * Math.PI * 2, distance = Math.sqrt(rnd()) * radius;
+    const x = biome.cx + Math.cos(angle) * distance, z = biome.cz + Math.sin(angle) * distance;
+    if (biomeAt(x, z).id !== biomeId || groundY(x, z) < WL + .5) continue;
+    if (pathDist(x, z) < 5 || lineDist(x, z, ROAD) < 6 || cityRoadDist(x, z) < 6 || truckRouteDist(x, z) < 7) continue;
+    if (inHangarZone(x, z) || inAbHangarZone(x, z) || obstaclesNear(x, z, collisionRadius + 1.5)) continue;
+    if (rbNaturePlaced.some(p => Math.hypot(p.x - x, p.z - z) < spacing)) continue;
+    rbNatureProp(id, x, z, height, collisionRadius);
+    placed++;
+  }
+}
+rbScatterNature('forest','spruce',8,7.5,9,47,.65);
+rbScatterNature('forest','fern',18,1.8,3.2,50);
+rbScatterNature('forest','mushroom',12,.8,2.4,48);
+rbScatterNature('field','oak',6,7.5,10,37,.7);
+rbScatterNature('field','daisy',26,1.2,2.5,34);
+rbScatterNature('field','lavender',16,1.8,3,36);
+rbScatterNature('jungle','sakura',8,7,10,34,.7);
+rbScatterNature('jungle','azalea',12,1.4,3.2,35);
+rbScatterNature('wind','juniper',14,1.6,4,36);
+for (let placed = 0, tries = 0; placed < 16 && tries < 300; tries++) {
+  const i = 1 + (rnd() * (RIVER.length - 1) | 0), t = rnd();
+  const [ax, az] = RIVER[i - 1], [bx, bz] = RIVER[i];
+  const len = Math.hypot(bx - ax, bz - az), offset = (rnd() < .5 ? -1 : 1) * (7 + rnd() * 5);
+  const x = ax + (bx - ax) * t - (bz - az) / len * offset;
+  const z = az + (bz - az) * t + (bx - ax) / len * offset;
+  if (groundY(x, z) < WL + .5 || pathDist(x, z) < 5 || obstaclesNear(x, z, 2)) continue;
+  if (rbNaturePlaced.some(p => Math.hypot(p.x - x, p.z - z) < 4)) continue;
+  rbNatureProp('river_rock', x, z, 1.35);
+  placed++;
 }
 
 // 1) Bâtiments : deux maisons sur trois de la ville prennent un modèle
