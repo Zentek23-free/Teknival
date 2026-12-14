@@ -2246,7 +2246,17 @@ function bindBtn(id, fn) {
   });
 }
 bindBtn('bJump', () => { act.jump = true; });
-bindBtn('bRun', () => { act.run = !act.run; if (act.run) act.crouch = false; syncBtns(); });
+bindBtn('bRun', () => {
+  if (driving && driving.type === 'helicopter') act.run = true;
+  else { act.run = !act.run; if (act.run) act.crouch = false; }
+  syncBtns();
+});
+$('bRun').addEventListener('pointerup', () => {
+  if (driving && driving.type === 'helicopter') { act.run = false; syncBtns(); }
+});
+$('bRun').addEventListener('pointercancel', () => {
+  if (driving && driving.type === 'helicopter') { act.run = false; syncBtns(); }
+});
 // Bouton BAISSER retiré — crouch désactivé via UI
 
 let fsTried = false;
@@ -3059,8 +3069,12 @@ function driveStep(v, dt, mx, my, brake) {
     if (v.vertical === undefined) v.vertical = 0;
     const descend = act.run || keys['shift'];
     const collective = brake ? 1 : (descend ? -1 : 0);
-    v.vertical += (collective * 6 - v.vertical) * Math.min(1, 3.2 * dt);
-    v.vertical -= v.vertical * .12 * dt;
+    if (collective) {
+      v.vertical += (collective * 6 - v.vertical) * Math.min(1, 3.2 * dt);
+      v.vertical -= v.vertical * .12 * dt;
+    } else {
+      v.vertical = 0;
+    }
 
     v.steer += (mx - v.steer) * Math.min(1, 5 * dt);
     v.h -= v.steer * k.turn * dt;
@@ -3169,6 +3183,8 @@ function toggleVehicle() {
     driving = null;
     document.body.classList.remove('driving');
     document.body.classList.remove('helicopter');
+    act.run = false;
+    syncBtns();
     $('bJump').textContent = 'SAUT';
     $('bRun').textContent = 'COURIR';
     player.visible = true;
@@ -3257,8 +3273,8 @@ function updateVehicles(dt, mx, my, brake) {
         v.h,
         curRoll + ((v.roll || 0) - curRoll) * Math.min(1, 5 * dt)
       );
-      if (v.mainRotor) v.mainRotor.rotation.y += dt * (28 + Math.abs(v.speed) * .15);
-      if (v.tailRotor) v.tailRotor.rotation.x += dt * 38;
+      if (v.mainRotor && v === driving) v.mainRotor.rotation.y += dt * (28 + Math.abs(v.speed) * .15);
+      if (v.tailRotor && v === driving) v.tailRotor.rotation.x += dt * 38;
     } else if (v.type === 'boat') {
       v.y = WL - .15 + Math.sin(wT * 2) * .04;
       v.g.position.set(v.pos.x, v.y, v.pos.z);
