@@ -4902,6 +4902,7 @@ function rbAddLandmark(path, label, biomeId, originX, originZ, width, turn = 0) 
     return;
   }
   const loader = rbLoader || (rbLoader = new THREE.GLTFLoader());
+  const omitCampgroundCards = path === 'assets/rb-camping/scene.gltf';
   loader.load(new URL(path, document.baseURI).href, gltf => {
     const root = gltf.scene;
     const bounds = new THREE.Box3().setFromObject(root);
@@ -4918,7 +4919,13 @@ function rbAddLandmark(path, label, biomeId, originX, originZ, width, turn = 0) 
     model.scale.setScalar(scale);
     model.add(root);
     model.traverse(o => {
-      if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+      if (!o.isMesh) return;
+      // The campsite asset's pPlane cards render as visible squares in this scene.
+      if (omitCampgroundCards && o.name.startsWith('pPlane')) {
+        o.visible = false;
+        return;
+      }
+      o.castShadow = true; o.receiveShadow = true;
     });
     const group = new THREE.Group();
     group.position.set(spot.x, groundY(spot.x, spot.z), spot.z);
