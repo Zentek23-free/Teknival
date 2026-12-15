@@ -1,0 +1,1 @@
+window.RB_EXTERNAL=["ATM", "Air_conditioner", "Bench", "Bicycle", "Big_Building", "Billboard", "Box", "Brown_Building", "Building_Green", "Building_Red", "Building_Red_Corner", "Bus", "Bus_stop_sign", "Car2", "Car", "fish1", "fish2", "fish3", "Sheep", "Zebra", "Cow", "Pug", "Pig", "Horse", "Llama"];
