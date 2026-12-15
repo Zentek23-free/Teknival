@@ -33,9 +33,36 @@ function rbBoxTruck(x, z, h) {
     v.body.add(m);
     v.wheels = ['wheel-fl', 'wheel-fr', 'wheel-ml', 'wheel-mr', 'wheel-rl', 'wheel-rr'].map(n => m.getObjectByName(n)).filter(Boolean);
     v.lift = m.getObjectByName('tail-lift') || null;
-    v.liftT = 0; v.liftTarget = 0;
+    // Rideau : pivot au bord supérieur, pour qu'il se rétracte vers le haut
+    const cur = m.getObjectByName('door-rear');
+    const mesh = cur && cur.getObjectByName('door-rear-mesh');
+    if (cur && mesh && cur.parent) {
+      mesh.geometry.computeBoundingBox();
+      const topY = mesh.geometry.boundingBox.max.y;
+      const pivot = new THREE.Group();
+      pivot.position.y = topY;
+      cur.parent.add(pivot);
+      pivot.add(cur);
+      cur.position.y -= topY;
+      v.curtainPivot = pivot;
+    }
+    v.liftT = 0; v.curT = 0; v.liftTarget = 0;
   });
   return v;
+}
+// Séquence du hayon : ouverture = hayon baisse puis rideau monte ; fermeture = rideau baisse puis hayon monte
+function rbDoorStep(v, dt) {
+  const rate = 1.6; // progression par seconde (environ 0,6 s par étape)
+  const step = (x, to) => x + Math.sign(to - x) * Math.min(Math.abs(to - x), rate * dt);
+  if ((v.liftTarget || 0) > 0) {
+    v.liftT = step(v.liftT || 0, 1);
+    if (v.liftT >= 1 - 1e-3) v.curT = step(v.curT || 0, 1);
+  } else {
+    v.curT = step(v.curT || 0, 0);
+    if ((v.curT || 0) <= 1e-3) v.liftT = step(v.liftT || 0, 0);
+  }
+  v.lift.rotation.x = -(v.liftT || 0) * Math.PI / 2;
+  if (v.curtainPivot) v.curtainPivot.scale.y = Math.max(.03, 1 - (v.curT || 0) * .97);
 }
 try {
   RB_M.boxtruck = rbPrepare('boxtruck', {scene: BoxTruck.createAsset({rearDoor: 'tail-lift', colorway: 'civic-blue'}), animations: []});

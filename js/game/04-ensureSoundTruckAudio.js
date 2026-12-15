@@ -422,7 +422,7 @@ bindBtn('bTail', () => {
 function updateVehicles(dt, mx, my, brake) {
   for (const v of vehicles) {
     if (v === driving) driveStep(v, dt, mx, my, brake); else v.speed = 0;
-    if (v.lift) { v.liftT = (v.liftT || 0) + ((v.liftTarget || 0) - (v.liftT || 0)) * Math.min(1, 2.5 * dt); v.lift.rotation.x = -v.liftT * Math.PI / 2; }
+    if (v.lift) rbDoorStep(v, dt);
     const t = v.type === 'caravan' && vehicles.find(o => o.tow === v);
     if (t) { const q = hitchPoint(t); v.h = Math.atan2(q.x - v.pos.x, q.z - v.pos.z); v.pos.x = q.x - Math.sin(v.h) * 3; v.pos.z = q.z - Math.cos(v.h) * 3; }
 
