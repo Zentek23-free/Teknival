@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23171b25'/%3E%3Ccircle cx='32' cy='32' r='18' fill='%23ff3d9a'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%2329c5f6'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/theme-steampunk.css">
 </head>
 <body>
 <div id="rbBoot" style="position:fixed;inset:0;z-index:9999;background:#07101b;color:#ffd93b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font:800 18px system-ui;transition:opacity .4s"><div id="rbBootTxt">Chargement du monde…</div><div style="width:min(260px,70vw);height:8px;border-radius:6px;background:#ffffff22;overflow:hidden"><div id="rbBootBar" style="height:100%;width:8%;background:#ffd93b;transition:width .3s"></div></div></div>
@@ -172,6 +173,7 @@
 <div class="btn" id="bEnter" style="display:none">ENTRER</div>
 <div class="btn" id="bJump">SAUT</div>
 <div class="btn" id="bRun">COURIR</div>
+<div class="btn" id="bDance">DANSE</div>
 <div class="btn" id="bCarry">PORTER</div>
 <div class="btn" id="bPlace">POSER</div>
 <div class="btn" id="bThrow">JETER</div>
@@ -182,9 +184,40 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js" onerror="document.write('<script src=&quot;https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/examples/js/loaders/GLTFLoader.js&quot;><\\/script>')"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js" onerror="document.write('<script src=&quot;https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/examples/js/utils/SkeletonUtils.js&quot;><\\/script>')"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js" onerror="document.write('<script src=&quot;https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/examples/js/loaders/FBXLoader.js&quot;><\\/script>')"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js" onerror="document.write('<script src=&quot;https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/examples/js/loaders/OBJLoader.js&quot;><\\/script>')"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js" onerror="document.write('<script src=&quot;https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/examples/js/loaders/STLLoader.js&quot;><\\/script>')"></script>
+<script src="js/three-r128-compat.js"></script>
 <script src="js/vehicles/boxtruck-lib.js"></script>
+<script src="js/vehicles/heavy-bomber-lib.js"></script>
+<script src="js/vehicles/pirate-brigantine-lib.js"></script>
+<script src="js/vehicles/pirate-sloop-lib.js"></script>
+<script src="js/vehicles/pirate-galleon-lib.js"></script>
+<script src="js/vehicles/compact-hatchback-lib.js"></script>
+<script src="js/vehicles/city-taxi-lib.js"></script>
+<script src="js/vehicles/telehandler-lib.js"></script>
+<script src="js/props/pavement-tile-lib.js"></script>
+<script src="js/props/field-stone-wall-lib.js"></script>
+<script src="js/props/dome-tent-lib.js"></script>
+<script src="js/props/charcoal-parrilla-lib.js"></script>
+<script src="js/vehicles/airport-crash-tender-lib.js"></script>
+<script src="js/props/acanthus-clump-lib.js"></script>
+<script src="js/props/heavy-timber-picnic-table-lib.js"></script>
+<script src="js/props/hammock-on-posts-lib.js"></script>
+<script src="js/props/folding-camp-chair-lib.js"></script>
+<script src="js/props/iron-standing-brazier-lib.js"></script>
+<script src="js/props/livery-stable-lib.js"></script>
+<script src="js/props/site-generator-lib.js"></script>
+<script src="js/props/welcome-week-tent-stall-lib.js"></script>
+<script src="js/props/timber-eur-pallet-lib.js"></script>
+<script src="js/props/wetland-boardwalk-lib.js"></script>
+<script src="js/vehicles/swim-raft-lib.js"></script>
+<script src="js/vehicles/pop-top-camper-van-lib.js"></script>
+<script src="js/vehicles/rental-quad-bike-lib.js"></script>
+<script src="js/npc/hippie-extra-lib.js"></script>
+<script src="js/npc/shambling-ghoul-lib.js"></script>
 
 <script src="assets/rb-farm.js"></script>
+<script src="assets/boat-fbx-data.js"></script>
 
 <script src="js/models-index.js"></script>
 <script src="js/game/01-fatal.js"></script>
